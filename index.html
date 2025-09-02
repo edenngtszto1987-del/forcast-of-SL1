@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AFYP Forecast Hub</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg:#0f1115;
+      --panel:#1d222b;
+      --panel-alt:#252c37;
+      --accent:#3d82f7;
+      --accent-grad:linear-gradient(135deg,#3d82f7,#6ca4ff);
+      --text:#f2f5f9;
+      --text-dim:#a6b1c3;
+      --danger:#ff4d4f;
+      --ok:#36c275;
+      --warn:#ffa940;
+      --mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background: var(--bg); color: var(--text); line-height:1.45;
+    }
+    header {
+      padding:1.2rem 1.5rem 0.8rem;
+      background: var(--panel);
+      border-bottom:1px solid #233041;
+      display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;
+    }
+    h1 { font-size:1.3rem; margin:0; font-weight:600; letter-spacing:.5px; }
+    .subtitle { font-size:.8rem; color:var(--text-dim); margin-top:.25rem; }
+    main { max-width:1250px; margin:1.2rem auto 3rem; padding:0 1rem 4rem; }
+    section {
+      background: var(--panel);
+      border:1px solid #233041;
+      border-radius:10px;
+      margin-bottom:1.2rem;
+      overflow:hidden;
+    }
+    section header {
+      background: var(--panel-alt);
+      border:0;
+      padding:0.9rem 1.1rem;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    section header h2 {
+      font-size:0.95rem; margin:0; font-weight:600;
+    }
+    .badge {
+      font-size:.65rem; text-transform:uppercase; letter-spacing:1px;
+      padding:2px 6px; border-radius:4px; background:#2f3947; color:var(--text-dim);
+    }
+    .content { padding:1rem 1.15rem 1.3rem; display:none; }
+    .open .content { display:block; animation:fade .35s ease; }
+    @keyframes fade { from {opacity:0; transform:translateY(-4px);} to {opacity:1; transform:translateY(0);} }
+    pre {
+      background:#11161d; padding:0.9rem 1rem; border-radius:8px;
+      overflow:auto; font-size:0.74rem; line-height:1.35; position:relative;
+      border:1px solid #263445;
+    }
+    code { font-family:var(--mono); }
+    .copy-btn {
+      position:absolute; top:6px; right:6px;
+      background:#243445; color:#c3d4ea; border:1px solid #2f4a63;
+      font-size:0.6rem; padding:4px 8px; border-radius:4px;
+      cursor:pointer; display:flex; gap:4px; align-items:center;
+      transition:.15s;
+    }
+    .copy-btn:hover { background:#335474; color:#fff; }
+    .copy-btn:active { transform:scale(.95); }
+    .flex-row { display:flex; gap:1rem; flex-wrap:wrap; }
+    .note { font-size:0.7rem; color:var(--text-dim); margin-top:.4rem; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .top-actions {
+      display:flex; gap:.6rem; flex-wrap:wrap;
+      align-items:center;
+    }
+    button.global {
+      background:var(--accent-grad); border:0; color:#fff;
+      font-size:.75rem; padding:0.65rem 1rem; border-radius:6px;
+      cursor:pointer; font-weight:600; letter-spacing:.5px;
+      display:flex; gap:6px; align-items:center;
+      box-shadow:0 2px 6px rgba(0,0,0,.35);
+      transition:.2s;
+    }
+    button.global:hover { filter:brightness(1.08); }
+    button.global:active { transform:translateY(1px); }
+    ul { margin:0 0 0.6rem 1.1rem; padding:0; }
+    li { margin:0.2rem 0; }
+    .footer {
+      text-align:center;
+      font-size:.65rem;
+      color:#607389;
+      padding:1.5rem 0 2rem;
+    }
+    .tagline { font-size:.7rem; color:#7b8ba0; }
+    .status-chip {
+      display:inline-block; padding:2px 6px; border-radius:4px;
+      font-size:.6rem; background:#2f3d4d; margin-right:.3rem; color:#b9c7d8;
+    }
+    .layout-two-col { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); margin-top:.6rem; }
+    .info-box {
+      background:#141a21;
+      border:1px solid #263445;
+      border-radius:8px;
+      padding:.75rem .85rem;
+      font-size:.67rem;
+    }
+    .info-box h3 { margin:0 0 .4rem; font-size:.7rem; letter-spacing:.5px; text-transform:uppercase; color:#92b3ff; }
+    .highlight { color:#3d82f7; font-weight:600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AFYP Forecast Hub</h1>
+      <div class="subtitle">Central one-pager to copy RawData spec, Power Query M, DAX Measures & Python demo</div>
+    </div>
+    <div class="top-actions">
+      <button class="global" id="copyAllBtn">Copy ALL Segments</button>
+    </div>
+  </header>
+  <main>
+
+    <section class="open">
+      <header>
+        <h2>Overview & Quick Steps</h2>
+        <span class="badge">READ FIRST</span>
+      </header>
+      <div class="content">
+        <ol style="margin:0 0 0 1rem; padding:0;">
+          <li>Prepare your <strong>RawData</strong> table (Excel / CSV) using the schema in Section A.</li>
+          <li>In Power BI: Home → Transform Data → Advanced Editor → paste Section B.1 script (create query Fact2025_Base).</li>
+          <li>Add new Blank Query → paste Section B.2 → name Fact2024_Backfilled.</li>
+          <li>Add new Blank Query → paste Section B.3 → name Fact_AFYP.</li>
+          <li>Add new Blank Query → paste Section B.4 → name DimMonth.</li>
+          <li>Close & Apply. Then create measures: copy each block in Section C (or Copy All).</li>
+          <li>Optional: add calculation tables from Section D for Top5 & Risk Matrix.</li>
+          <li>Python demo (Section E) is optional local analytic script.</li>
+        </ol>
+        <div class="note">Tip: Use the small Copy buttons on each code block, or the global “Copy ALL Segments”.</div>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section A: Raw Data Schema (Replace Placeholder)</h2>
+        <span class="badge">DATA</span>
+      </header>
+      <div class="content">
+        <p>Paste or maintain your master baseline dataset (Excel named range RawData). Columns required:</p>
+        <pre><code id="rawDataSpec">
+Broker_Name,Channel_Class,Is_New_Channel,PV2024_YTD_Settlement,Dec_2024,AFYP_2025_Jan,AFYP_2025_Feb,AFYP_2025_Mar,AFYP_2025_Apr,AFYP_2025_May,AFYP_2025_Jun,AFYP_2025_Jul,AFYP_2025_Aug,Q3_Target,Q3_Runway_Pct,Target_2025
+MACKENZIE WEALTH MGT LTD,RA,No,37370000,779570,1013441.08,935484,488010.82,893262.5,1631175,1443000,1339893.75,2223000,50000000,,50000000
+WISDOM ALLIANCE WEALTH MGMT LTD,B2,No,52039273.12,187096.8,10827662.88,5180525.33,15276274.42,9845231.42,31723232.29,10388372.3,9871638.04,12836070.15,25000000,,(enter)
+Dynasty,B2,Yes,,,(fill)...,(fill)...,(fill)...,(fill)...,(fill)...,(fill)...,(fill)...,(fill)...,28000000,,28000000
+# Add rest ...
+</code><button class="copy-btn" data-copy="rawDataSpec">Copy</button></pre>
+        <p class="note">Leave Q3_Runway_Pct blank; it will be recalculated by measures.</p>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section B: Power Query M Scripts</h2>
+        <span class="badge">M CODE</span>
+      </header>
+      <div class="content">
+        <h3>B.1 Query: Fact2025_Base</h3>
+        <pre><code id="m1">
+// 1) RawData to long format (2025 months)
+let
+  Source = Excel.CurrentWorkbook(){[Name="RawData"]}[Content],
+  Typed = Table.TransformColumnTypes(Source,{
+      {"Broker_Name", type text},{"Channel_Class", type text},{"Is_New_Channel", type text},
+      {"PV2024_YTD_Settlement", type number},{"Dec_2024", type number},
+      {"AFYP_2025_Jan", type number},{"AFYP_2025_Feb", type number},{"AFYP_2025_Mar", type number},
+      {"AFYP_2025_Apr", type number},{"AFYP_2025_May", type number},{"AFYP_2025_Jun", type number},
+      {"AFYP_2025_Jul", type number},{"AFYP_2025_Aug", type number},
+      {"Q3_Target", type number},{"Q3_Runway_Pct", type number},{"Target_2025", type number}
+  }),
+  Unpivot2025 = Table.UnpivotOtherColumns(
+      Typed,
+      {"Broker_Name","Channel_Class","Is_New_Channel","PV2024_YTD_Settlement","Dec_2024","Q3_Target","Q3_Runway_Pct","Target_2025"},
+      "MonthKey","AFYP_Value"
+  ),
+  Filter2025 = Table.SelectRows(Unpivot2025, each Text.StartsWith([MonthKey],"AFYP_2025_")),
+  AddMonthNum = Table.AddColumn(Filter2025, "MonthNum", each
+      let m = Text.AfterDelimiter([MonthKey],"AFYP_2025_")
+      in Number.From(
+              if m="Jan" then 1 else if m="Feb" then 2 else if m="Mar" then 3 else
+              if m="Apr" then 4 else if m="May" then 5 else if m="Jun" then 6 else
+              if m="Jul" then 7 else if m="Aug" then 8 else null
+          ), Int64.Type),
+  CleanCols = Table.RemoveColumns(AddMonthNum,{"MonthKey"}),
+  Reordered = Table.ReorderColumns(CleanCols,{"Broker_Name","Channel_Class","Is_New_Channel","MonthNum","AFYP_Value",
+      "PV2024_YTD_Settlement","Dec_2024","Q3_Target","Q3_Runway_Pct","Target_2025"})
+in
+  Reordered
+</code><button class="copy-btn" data-copy="m1">Copy</button></pre>
+
+        <h3>B.2 Query: Fact2024_Backfilled (Seasonality Backfill)</h3>
+        <pre><code id="m2">
+// 2) Construct 2024 Jan-Nov backfill using 2025 distribution
+let
+  Source = Fact2025_Base,
+  FilterMonths = Table.SelectRows(Source, each [MonthNum] >=1 and [MonthNum] <=8),
+  SumPerBroker = Table.Group(FilterMonths, {"Broker_Name"}, {{"YTD2025", each List.Sum(List.RemoveNulls([AFYP_Value])), type number}}),
+  Merged = Table.NestedJoin(FilterMonths, {"Broker_Name"}, SumPerBroker, {"Broker_Name"}, "YTDTable", JoinKind.LeftOuter),
+  ExpandYTD = Table.ExpandTableColumn(Merged, "YTDTable", {"YTD2025"}, {"YTD2025"}),
+  AddShare = Table.AddColumn(ExpandYTD, "Share2025",
+              each if [YTD2025]=null or [YTD2025]=0 or [AFYP_Value]=null then null else [AFYP_Value]/[YTD2025], type number),
+  Base2024 = Table.Distinct(Table.SelectColumns(Source,{"Broker_Name","Channel_Class","Is_New_Channel","PV2024_YTD_Settlement","Dec_2024","Target_2025"})),
+  DistShares = Table.Group(AddShare, {"Broker_Name"},
+                  {{"ShareList", (t)=> List.Zip({t[MonthNum], t[Share2025]}) , type list}}),
+  WithMonthList = Table.AddColumn(DistShares, "BackfillRows",
+      each 
+          let RawList = [ShareList],
+              SharesOnly = List.Transform(RawList, each _{1}),
+              ValidShares = List.RemoveNulls(SharesOnly),
+              SumShares = List.Sum(ValidShares),
+              NormShares = if List.Count(ValidShares)=0 or SumShares=0 
+                           then List.Repeat({1/8},8)
+                           else List.Transform(ValidShares, each _/SumShares),
+              AvgLate = List.Average( List.Skip(NormShares, Number.RoundDown(List.Count(NormShares)/2)) ),
+              ExtShares = List.Combine({NormShares, {AvgLate, AvgLate, AvgLate}}),
+              MonthNums = {1..11},
+              Pair = List.Transform(List.Positions(MonthNums), (i)=> [ MonthNum = MonthNums{i}, Share2024 = if i < List.Count(ExtShares) then ExtShares{i} else AvgLate ])
+          in Pair , type list),
+  ExpandBackfill = Table.ExpandListColumn(WithMonthList,"BackfillRows"),
+  ExpandRecord = Table.ExpandRecordColumn(ExpandBackfill,"BackfillRows",{"MonthNum","Share2024"},{"MonthNum","Share2024"}),
+  MergeBase = Table.NestedJoin(ExpandRecord, {"Broker_Name"}, Base2024, {"Broker_Name"}, "B", JoinKind.LeftOuter),
+  ExpandBase = Table.ExpandTableColumn(MergeBase, "B", {"Channel_Class","Is_New_Channel","PV2024_YTD_Settlement","Dec_2024","Target_2025"}, 
+      {"Channel_Class","Is_New_Channel","PV2024_YTD_Settlement","Dec_2024","Target_2025"}),
+  Add2024Value = Table.AddColumn(ExpandBase, "AFYP_2024_Backfill", each 
+      if [PV2024_YTD_Settlement]=null or [Share2024]=null 
+         then null 
+         else [PV2024_YTD_Settlement]*[Share2024], type number),
+  SelectCols = Table.SelectColumns(Add2024Value,{"Broker_Name","Channel_Class","Is_New_Channel","MonthNum","AFYP_2024_Backfill","PV2024_YTD_Settlement","Dec_2024","Target_2025"}),
+  DecRows = Table.AddColumn(
+      Table.Distinct(Table.SelectColumns(Source,{"Broker_Name","Channel_Class","Is_New_Channel","Dec_2024","Target_2025"})),
+      "MonthNum", each 12, Int64.Type),
+  DecRows2 = Table.RenameColumns(DecRows, {{"Dec_2024","AFYP_2024_Dec"}}),
+  DecTyped = Table.TransformColumnTypes(DecRows2,{{"AFYP_2024_Dec", type number}}),
+  BackfillRenamed = Table.RenameColumns(SelectCols, {{"AFYP_2024_Backfill","AFYP_Value"}}),
+  DecFormatted = Table.RenameColumns(DecTyped, {{"AFYP_2024_Dec","AFYP_Value"}}),
+  AddPlaceholders = Table.AddColumn(DecFormatted, "PV2024_YTD_Settlement", each null),
+  AppendAll = Table.Combine({BackfillRenamed, Table.SelectColumns(AddPlaceholders, Table.ColumnNames(BackfillRenamed))}),
+  AddYear = Table.AddColumn(AppendAll, "Year", each 2024, Int64.Type),
+  Sorted = Table.Sort(AddYear,{{"Broker_Name", Order.Ascending},{"MonthNum", Order.Ascending}})
+in
+  Sorted
+</code><button class="copy-btn" data-copy="m2">Copy</button></pre>
+
+        <h3>B.3 Query: Fact_AFYP (Union 2024 + 2025)</h3>
+          <pre><code id="m3">
+let
+  F2025 = Fact2025_Base,
+  F2025AddYear = Table.AddColumn(F2025, "Year", each 2025, Int64.Type),
+  F2025Renamed = Table.RenameColumns(F2025AddYear, {{"AFYP_Value","AFYP"}}),
+  F2024 = Fact2024_Backfilled,
+  F2024Renamed = Table.RenameColumns(F2024, {{"AFYP_Value","AFYP"}}),
+  AlignCols2025 = Table.SelectColumns(F2025Renamed, {"Broker_Name","Channel_Class","Is_New_Channel","Year","MonthNum","AFYP","Target_2025","Q3_Target"}),
+  AlignCols2024 = Table.AddColumn(
+      Table.SelectColumns(F2024Renamed, {"Broker_Name","Channel_Class","Is_New_Channel","Year","MonthNum","AFYP","Target_2025"}),
+      "Q3_Target", each null),
+  UnionAll = Table.Combine({AlignCols2024, AlignCols2025}),
+  Sorted = Table.Sort(UnionAll,{{"Broker_Name", Order.Ascending},{"Year", Order.Ascending},{"MonthNum", Order.Ascending}})
+in
+  Sorted
+</code><button class="copy-btn" data-copy="m3">Copy</button></pre>
+
+        <h3>B.4 Query: DimMonth</h3>
+        <pre><code id="m4">
+let
+  MonthList = List.Numbers(1,12),
+  ToTable = Table.FromList(MonthList, Splitter.SplitByNothing(), {"MonthNum"}),
+  AddMonthName = Table.AddColumn(ToTable, "MonthName", each Date.ToText(#date(2025,[MonthNum],1),"MMM")),
+  Types = Table.TransformColumnTypes(AddMonthName, {{"MonthNum", Int64.Type},{"MonthName", type text}})
+in
+  Types
+</code><button class="copy-btn" data-copy="m4">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section C: DAX Measures</h2>
+        <span class="badge">DAX</span>
+      </header>
+      <div class="content">
+        <pre><code id="dax">
+Total AFYP = SUM ( Fact_AFYP[AFYP] )
+
+AFYP 2025 YTD (Jan-Aug) =
+VAR SumYTD =
+  CALCULATE (
+      [Total AFYP],
+      Fact_AFYP[Year] = 2025,
+      Fact_AFYP[MonthNum] >= 1,
+      Fact_AFYP[MonthNum] <= 8
+  )
+RETURN SumYTD
+
+Avg Mth YTD 2025 = DIVIDE ( [AFYP 2025 YTD (Jan-Aug)], 8 )
+
+Last3 Avg (Jun-Aug 2025) =
+VAR SumLast3 =
+  CALCULATE (
+      [Total AFYP],
+      Fact_AFYP[Year] = 2025,
+      Fact_AFYP[MonthNum] >= 6,
+      Fact_AFYP[MonthNum] <= 8
+  )
+RETURN DIVIDE ( SumLast3, 3 )
+
+Remaining Months 2025 = 4
+
+Forecast RunRate 2025 =
+[AFYP 2025 YTD (Jan-Aug)] + [Avg Mth YTD 2025] * [Remaining Months 2025]
+
+Forecast Momentum 2025 =
+[AFYP 2025 YTD (Jan-Aug)] + [Last3 Avg (Jun-Aug 2025)] * [Remaining Months 2025]
+
+Forecast Base 2025 = ( [Forecast RunRate 2025] + [Forecast Momentum 2025] ) / 2
+
+Forecast Conservative 2025 = MIN ( [Forecast RunRate 2025], [Forecast Momentum 2025] )
+
+Forecast Optimistic 2025 =
+VAR Alpha = 0.10
+RETURN MAX ( [Forecast RunRate 2025], [Forecast Momentum 2025] ) * ( 1 + Alpha )
+
+Target 2025 = MAX ( Fact_AFYP[Target_2025] )
+
+Achievement YTD 2025 = DIVIDE ( [AFYP 2025 YTD (Jan-Aug)], [Target 2025] )
+
+Achievement Base 2025 = DIVIDE ( [Forecast Base 2025], [Target 2025] )
+
+Gap Base 2025 = [Target 2025] - [Forecast Base 2025]
+
+Required RunRate Remaining =
+VAR Remaining = [Target 2025] - [AFYP 2025 YTD (Jan-Aug)]
+RETURN DIVIDE ( Remaining, [Remaining Months 2025] )
+
+Required vs Last3 = DIVIDE ( [Required RunRate Remaining], [Last3 Avg (Jun-Aug 2025)] )
+
+Q3 Actual (Jul+Aug) =
+CALCULATE ( [Total AFYP], Fact_AFYP[Year] = 2025, Fact_AFYP[MonthNum] = 7 ) +
+CALCULATE ( [Total AFYP], Fact_AFYP[Year] = 2025, Fact_AFYP[MonthNum] = 8 )
+
+Q3 Target = MAX ( Fact_AFYP[Q3_Target] )
+
+Q3 Runway % = DIVIDE ( [Q3 Actual (Jul+Aug)], [Q3 Target] )
+
+Sep Required (to hit Q3) = [Q3 Target] - [Q3 Actual (Jul+Aug)]
+
+Avg (Jul,Aug) 2025 = DIVIDE ( [Q3 Actual (Jul+Aug)], 2 )
+
+Sep Required vs Avg (Jul,Aug) = DIVIDE ( [Sep Required (to hit Q3)], [Avg (Jul,Aug) 2025] )
+
+Q3 Status =
+VAR r = [Q3 Runway %]
+VAR sepRatio = [Sep Required vs Avg (Jul,Aug)]
+RETURN
+SWITCH (
+  TRUE(),
+  ISBLANK([Q3 Target]), BLANK(),
+  r >= 1, "Q3 Achieved",
+  r >= 0.85 && sepRatio <= 0.40, "Q3 Secure",
+  r >= 0.70 && sepRatio <= 0.80, "Q3 Manageable",
+  r >= 0.50, "Q3 Push",
+  "Q3 At Risk"
+)
+
+Risk Flag 2025 =
+VAR Target = [Target 2025]
+VAR Cons = [Forecast Conservative 2025]
+VAR Base = [Forecast Base 2025]
+VAR ReqVs = [Required vs Last3]
+RETURN
+SWITCH (
+  TRUE(),
+  ISBLANK(Target), BLANK(),
+  Cons >= Target, "Exceeding",
+  Base >= Target, "On Track",
+  ReqVs <= 1.3, "Watch",
+  "At Risk"
+)
+
+Rank Gap (Largest Shortfall) =
+IF (
+  [Gap Base 2025] > 0,
+  RANKX ( ALL ( Fact_AFYP[Broker_Name] ), [Gap Base 2025], , DESC )
+)
+
+Rank Upside (Base > Target) =
+IF (
+  [Forecast Base 2025] > [Target 2025],
+  RANKX (
+      ALL ( Fact_AFYP[Broker_Name] ),
+      [Forecast Base 2025] - [Target 2025], , DESC
+  )
+)
+
+Matrix X Achv (YTD %) = [Achievement YTD 2025]
+Matrix Y Pressure (ReqVsLast3) = [Required vs Last3]
+</code><button class="copy-btn" data-copy="dax">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section D: Optional Calculation Tables (Top 5)</h2>
+        <span class="badge">DAX TABLES</span>
+      </header>
+      <div class="content">
+        <pre><code id="daxTables">
+Top5_Risk =
+TOPN(
+  5,
+  SUMMARIZE(
+      VALUES(Fact_AFYP[Broker_Name]),
+      Fact_AFYP[Broker_Name],
+      "GapBase",[Gap Base 2025],
+      "Risk",[Risk Flag 2025],
+      "ReqVs",[Required vs Last3]
+  ),
+  [GapBase], DESC
+)
+
+Top5_Upside =
+TOPN(
+  5,
+  SUMMARIZE(
+      VALUES(Fact_AFYP[Broker_Name]),
+      Fact_AFYP[Broker_Name],
+      "Upside", [Forecast Base 2025] - [Target 2025],
+      "AchievementBase",[Achievement Base 2025]
+  ),
+  [Upside], DESC
+)
+</code><button class="copy-btn" data-copy="daxTables">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section E: Python Demo Script (Optional)</h2>
+        <span class="badge">PYTHON</span>
+      </header>
+      <div class="content">
+        <pre><code id="python">
+import pandas as pd
+import plotly.express as px
+
+# Export the unified Fact_AFYP table from Power BI or PQ as CSV
+# Columns expected: Broker_Name,Year,MonthNum,AFYP,Target_2025
+df = pd.read_csv("fact_afyp.csv")
+
+d25 = df[df.Year==2025].copy()
+
+ytd = d25[d25.MonthNum.between(1,8)].groupby('Broker_Name')['AFYP'].sum().rename('YTD2025')
+last3 = d25[d25.MonthNum.between(6,8)].groupby('Broker_Name')['AFYP'].sum().rename('Last3Sum')
+base = d25[['Broker_Name','Target_2025']].drop_duplicates()
+
+merged = base.join(ytd, on='Broker_Name').join(last3, on='Broker_Name')
+merged['AvgMthYTD'] = merged['YTD2025']/8
+merged['Last3Avg'] = merged['Last3Sum']/3
+merged['Forecast_RunRate'] = merged['YTD2025'] + merged['AvgMthYTD']*4
+merged['Forecast_Momentum'] = merged['YTD2025'] + merged['Last3Avg']*4
+merged['Forecast_Base'] = (merged['Forecast_RunRate']+merged['Forecast_Momentum'])/2
+merged['Forecast_Cons'] = merged[['Forecast_RunRate','Forecast_Momentum']].min(axis=1)
+merged['Forecast_Opt'] = merged[['Forecast_RunRate','Forecast_Momentum']].max(axis=1)*1.10
+merged['Achievement_YTD'] = merged['YTD2025']/merged['Target_2025']
+merged['Required_RunRate_Rem'] = (merged['Target_2025']-merged['YTD2025'])/4
+merged['ReqVsLast3'] = merged['Required_RunRate_Rem']/merged['Last3Avg']
+
+def risk(row):
+  if pd.isna(row.Target_2025):
+      return None
+  if row.Forecast_Cons >= row.Target_2025: return 'Exceeding'
+  if row.Forecast_Base >= row.Target_2025: return 'On Track'
+  if row.ReqVsLast3 <= 1.3: return 'Watch'
+  return 'At Risk'
+merged['Risk'] = merged.apply(risk, axis=1)
+
+fig = px.scatter(
+  merged,
+  x='Achievement_YTD', y='ReqVsLast3', color='Risk',
+  size=(merged['Target_2025']-merged['Forecast_Base']).clip(lower=0),
+  hover_data=['Forecast_Base','Target_2025','Required_RunRate_Rem'],
+  title='Risk Matrix'
+)
+fig.show()
+</code><button class="copy-btn" data-copy="python">Copy</button></pre>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section F: Visualization Checklist</h2>
+        <span class="badge">GUIDE</span>
+      </header>
+      <div class="content">
+        <div class="layout-two-col">
+          <div class="info-box">
+            <h3>Core Cards</h3>
+            <ul>
+              <li>Target 2025 (sum)</li>
+              <li>Forecast Base 2025 (sum)</li>
+              <li>Achievement Base 2025</li>
+              <li>Q3 Runway %</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3>Charts</h3>
+            <ul>
+              <li>Risk Matrix (scatter: Achievement YTD vs Required vs Last3)</li>
+              <li>Q3 Status count (stacked bar)</li>
+              <li>Trend line (AFYP by MonthNum)</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3>Tables</h3>
+            <ul>
+              <li>Detail Table: all forecast variants & gaps</li>
+              <li>Top5_Risk</li>
+              <li>Top5_Upside</li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <h3>Slicers</h3>
+            <ul>
+              <li>Channel_Class</li>
+              <li>Is_New_Channel</li>
+              <li>Risk Flag 2025</li>
+            </ul>
+          </div>
+        </div>
+        <p class="note">You can add conditional formatting on Gap Base / Q3 Runway for quick visual emphasis.</p>
+      </div>
+    </section>
+
+    <section class="open">
+      <header>
+        <h2>Section G: Parameter Tweaks</h2>
+        <span class="badge">ADJUST</span>
+      </header>
+      <div class="content">
+        <p>To change <code>Alpha</code> (Optimistic uplift), edit the <strong>Forecast Optimistic 2025</strong> measure. For tier-based logic, create a small table (Channel_Class, Alpha) and replace static Alpha variable with a LOOKUPVALUE.</p>
+        <p>If you want a uniform 2024 backfill (even spread), replace the middle of Query B.2 where <code>ExtShares</code> is defined with: <code>ExtShares = List.Repeat({1/11},11)</code>.</p>
+      </div>
+    </section>
+
+    <div class="footer">
+      AFYP Forecast Hub • Static helper page. Host via GitHub Pages / Netlify free of charge.
+    </div>
+  </main>
+
+  <script>
+    // Toggle sections
+    document.querySelectorAll('section > header').forEach(h=>{
+      h.addEventListener('click', e=>{
+        if(e.target.closest('.top-actions')) return;
+        const s = h.parentElement;
+          s.classList.toggle('open');
+      });
+    });
+
+    function copyText(id){
+      const el = document.getElementById(id);
+      if(!el) return;
+      const text = el.innerText;
+      navigator.clipboard.writeText(text).then(()=>{
+        flashBtn(id);
+      });
+    }
+
+    function flashBtn(id){
+      const btn = document.querySelector('[data-copy="'+id+'"]');
+      if(!btn) return;
+      const orig = btn.textContent;
+      btn.textContent = 'Copied';
+      btn.style.background = '#3d82f7';
+      btn.style.color = '#fff';
+      setTimeout(()=> {
+        btn.textContent = 'Copy';
+        btn.style.background = '#243445';
+        btn.style.color = '#c3d4ea';
+      }, 1400);
+    }
+
+    document.querySelectorAll('.copy-btn').forEach(b=>{
+      b.addEventListener('click', e=>{
+        e.stopPropagation();
+        copyText(b.dataset.copy);
+      });
+    });
+
+    // Copy ALL
+    document.getElementById('copyAllBtn').addEventListener('click', ()=>{
+      const ids = ['rawDataSpec','m1','m2','m3','m4','dax','daxTables','python'];
+      let bundle = '';
+      ids.forEach(id=>{
+        const block = document.getElementById(id);
+        if(block){
+          bundle += '\\n\\n===== '+id.toUpperCase()+' =====\\n';
+          bundle += block.innerText.trim() + '\\n';
+        }
+      });
+      navigator.clipboard.writeText(bundle).then(()=>{
+        const btn = document.getElementById('copyAllBtn');
+        const orig = btn.textContent;
+        btn.textContent = 'All Copied!';
+        setTimeout(()=> btn.textContent = orig, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
+
